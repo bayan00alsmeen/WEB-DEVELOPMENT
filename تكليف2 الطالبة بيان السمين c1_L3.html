@@ -1,0 +1,258 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>تكليف 2</title>
+</head>
+<body>
+
+    <h1>تكليف 2</h1>
+
+    <hr>
+
+    <h2>1. localStorage - قائمة مهام الطالب</h2>
+
+    <p>أضف مهامك ثم أعد تحميل الصفحة أو أغلق المتصفح وافتحه مجددًا.</p>
+
+    <input type="text" id="taskInput" placeholder="اكتب مهمة جديدة...">
+    <button onclick="addTask()">إضافة</button>
+    <button onclick="clearAllTasks()">مسح الكل</button>
+
+    <ul id="taskList"></ul>
+
+    <hr>
+
+    <h2>2. sessionStorage - حفظ صفحة مؤقتة</h2>
+
+    <p>عدد مرات تحديث هذا التبويب: <span id="visitCounter">0</span></p>
+    <p>اكتب بياناتك واضغط F5، ثم افتح الرابط في تبويب جديد.</p>
+
+    <input type="text" id="fullName" placeholder="الاسم" oninput="saveDraft()">
+    <br>
+    <textarea id="notes" rows="4" placeholder="ملاحظات" oninput="saveDraft()"></textarea>
+    <br>
+    <button onclick="submitForm()">إرسال النموذج ومسح الجلسة</button>
+
+    <hr>
+
+    <h2>3. Cookies - تفضيلات المستخدم</h2>
+
+    <p>سيتم حفظ الكوكي لمدة 30 ثانية فقط.</p>
+
+    <input type="text" id="username" placeholder="اسم المستخدم">
+
+    <select id="themeSelect">
+        <option value="light">الوضع النهاري</option>
+        <option value="dark">الوضع الليلي</option>
+    </select>
+
+    <br>
+    <button onclick="savePreferences()">حفظ الكوكيز</button>
+    <button onclick="showCookies()">تحديث العرض</button>
+    <button onclick="deleteCookies()">حذف الكوكيز</button>
+    <button onclick="cookieRiskDemo()">محاكاة خطر الكوكي</button>
+
+    <h3>محتوى document.cookie الحالي:</h3>
+    <pre id="cookieOutput">لا توجد كوكيز محفوظة</pre>
+
+    <script>
+        const STORAGE_KEY = "student_tasks";
+
+        function getTasks() {
+            const data = localStorage.getItem(STORAGE_KEY);
+
+            if (data !== null) {
+                return JSON.parse(data);
+            } else {
+                return [];
+            }
+        }
+
+        function renderTasks() {
+            const tasks = getTasks();
+            const list = document.getElementById("taskList");
+
+            list.innerHTML = "";
+
+            for (let i = 0; i < tasks.length; i++) {
+                const task = tasks[i];
+                const li = document.createElement("li");
+
+                li.innerHTML = `
+                    <span>${task}</span>
+                    <button onclick="deleteTask(${i})">حذف</button>
+                `;
+
+                list.appendChild(li);
+            }
+        }
+
+        function addTask() {
+            const input = document.getElementById("taskInput");
+            const text = input.value.trim();
+
+            if (!text) return;
+
+            const tasks = getTasks();
+            tasks.push(text);
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+
+            input.value = "";
+
+            renderTasks();
+        }
+
+        function deleteTask(index) {
+            const tasks = getTasks();
+
+            tasks.splice(index, 1);
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+
+            renderTasks();
+        }
+
+        function clearAllTasks() {
+            localStorage.removeItem(STORAGE_KEY);
+            renderTasks();
+        }
+
+        renderTasks();
+
+        let savedCount = sessionStorage.getItem("tab_reloads");
+        let count;
+
+        if (savedCount === null) {
+            count = 0;
+        } else {
+            count = Number(savedCount);
+        }
+
+        count = count + 1;
+
+        sessionStorage.setItem("tab_reloads", count);
+
+        document.getElementById("visitCounter").textContent = count;
+
+        window.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("fullName").value =
+                sessionStorage.getItem("draft_name") || "";
+
+            document.getElementById("notes").value =
+                sessionStorage.getItem("draft_notes") || "";
+        });
+
+        function saveDraft() {
+            sessionStorage.setItem(
+                "draft_name",
+                document.getElementById("fullName").value
+            );
+
+            sessionStorage.setItem(
+                "draft_notes",
+                document.getElementById("notes").value
+            );
+        }
+
+        function submitForm() {
+            alert("تم إرسال البيانات بنجاح!");
+
+            sessionStorage.clear();
+
+            document.getElementById("fullName").value = "";
+            document.getElementById("notes").value = "";
+        }
+
+        function setCookie(name, value, maxAgeSeconds) {
+      document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; max-age=${maxAgeSeconds}; path=/`;
+    }
+
+   
+    function getCookie(name) {
+      const cookies = document.cookie.split("; ");
+      for (let item of cookies) {
+        const [key, val] = item.split("=");
+        if (decodeURIComponent(key) === name) {
+          return decodeURIComponent(val);
+        }
+      }
+      return null;
+    }
+
+       
+    function savePreferences() {
+      const user = document.getElementById("username").value.trim() || "زائر";
+      const theme = document.getElementById("themeSelect").value;
+
+      setCookie("user_name", user, 30);   // ينتهي بعد 30 ثانية
+      setCookie("site_theme", theme, 30); // ينتهي بعد 30 ثانية
+
+      applyTheme();
+      showCookies();
+    }
+
+
+        function deleteCookies() {
+      setCookie("user_name", "", 90);
+      setCookie("site_theme", "", 90);
+      applyTheme();
+      showCookies();
+    }
+
+    function applyTheme() {
+  const theme = getCookie("site_theme");
+  if (theme === "dark") {
+    document.body.style.background = "#222831";
+  } else {
+    document.body.style.background = "#f4f6f8";
+  }
+}
+
+        function showCookies() {
+  const output = document.getElementById("cookieOutput");
+  if (document.cookie !== "") {
+    output.textContent = document.cookie;
+  } else 
+  {
+    output.textContent = "لا توجد كوكيز (إما لم تُحفظ أو انتهت مدتها)";
+  }
+}
+
+        function cookieRiskDemo() {
+            const currentTime = new Date().toLocaleTimeString();
+            const screenSize = screen.width + "x" + screen.height;
+            const browserLang = navigator.language;
+            const pageUrl = window.location.href;
+
+            const infoValue =
+                "Time=" + currentTime +
+                " | Screen=" + screenSize +
+                " | Lang=" + browserLang +
+                " | URL=" + pageUrl;
+
+            setCookie("demo_track_info", infoValue, 30);
+
+            const output = document.getElementById("cookieOutput");
+
+            if (output !== null) {
+                output.textContent =
+                    document.cookie + "\n\n" +
+                    "- الوقت: " + currentTime + "\n" +
+                    "- مقاس الشاشة: " + screenSize + "\n" +
+                    "- لغة المتصفح: " + browserLang + "\n" +
+                    "- الرابط الحالي: " + pageUrl + "\n" +
+                    "- الرسالة: لا تقبل الكوكيز عشوائيًا في أي موقع؛ فقد تُستغل في التتبع أو سرقة الجلسة إذا لم تُحمَ جيدًا.";
+            } else {
+                showCookies();
+            }
+        }
+
+        cookieRiskDemo();
+        applyTheme();
+        showCookies();
+    </script>
+
+</body>
+</html>
